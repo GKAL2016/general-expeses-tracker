@@ -1,0 +1,1153 @@
+<!-- Trip Expenses v1.0 - 21_12_2026 (cloned from ABC Trek Expenses v1.0) -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>Trip Expenses</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#14181C">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Trip Expenses">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
+<style>
+  :root{
+    --bg:#14181C; --surface:#1E242A; --surface-alt:#262E35; --surface-raised:#2C343C;
+    --border:#333D45; --text:#ECEEF0; --text-dim:#9AA5AD; --text-faint:#6B7680;
+    --ahling:#E8A33D; --ahling-soft:#3A2E18; --gautam:#4FA3A0; --gautam-soft:#17302E;
+    --kitty:#C77DFF; --kitty-soft:#2C2138; --danger:#E5645F; --danger-soft:#3A2422;
+    --success:#6FBF8B; --radius:14px; --radius-sm:9px;
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    --mono: ui-monospace, "SF Mono", "Cascadia Code", "Roboto Mono", Menlo, Consolas, monospace;
+  }
+  *{ box-sizing:border-box; -webkit-tap-highlight-color: transparent; }
+  html,body{ margin:0; padding:0; background:var(--bg); color:var(--text); font-family:var(--font); }
+  body{ min-height:100dvh; overscroll-behavior-y:none; }
+  button{ font-family:inherit; touch-action:manipulation; }
+  input,select,textarea{ font-family:inherit; touch-action:manipulation; }
+  .hidden{ display:none !important; }
+  ::selection{ background:var(--gautam); color:#0B0E11; }
+
+  /* ---------- Identity gate ---------- */
+  #gate{ min-height:100dvh; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:24px; text-align:center; }
+  .gate-logo{ width:72px; height:72px; margin-bottom:18px; opacity:0.95; }
+  #gate h1{ font-size:22px; margin:0 0 4px; letter-spacing:0.2px; }
+  #gate p{ color:var(--text-dim); font-size:14px; margin:0 0 28px; }
+  .gate-buttons{ display:flex; flex-direction:column; gap:14px; width:100%; max-width:320px; }
+  .gate-btn{ border:1.5px solid var(--border); background:var(--surface); color:var(--text);
+    padding:20px 18px; border-radius:var(--radius); font-size:18px; font-weight:600;
+    display:flex; align-items:center; justify-content:space-between; }
+  .gate-btn .swatch{ width:14px; height:14px; border-radius:4px; }
+  .gate-btn[data-person="Ahling"] .swatch{ background:var(--ahling); }
+  .gate-btn[data-person="Gautam"] .swatch{ background:var(--gautam); }
+  .gate-btn:active{ background:var(--surface-alt); }
+  .gate-foot{ margin-top:26px; font-size:12px; color:var(--text-faint); max-width:320px; }
+
+  /* ---------- App shell ---------- */
+  #app{ min-height:100dvh; display:flex; flex-direction:column; padding-bottom: calc(88px + env(safe-area-inset-bottom)); }
+  header.topbar{ position:sticky; top:0; z-index:20; background:var(--bg); border-bottom:1px solid var(--border);
+    padding: calc(10px + env(safe-area-inset-top)) 14px 10px; display:flex; align-items:center; justify-content:space-between; }
+  .brand{ display:flex; align-items:center; gap:9px; }
+  .brand svg{ width:22px; height:22px; }
+  .brand-text{ font-weight:700; font-size:15px; letter-spacing:0.2px; }
+  .brand-btn{ background:none; border:none; color:inherit; padding:4px 6px 4px 0; border-radius:10px; text-align:left; }
+  .brand-btn:active{ background:var(--surface-alt); }
+  .brand-sub{ font-size:10.5px; color:var(--text-faint); font-family:var(--mono); }
+  .icon-btn{ background:none; border:none; color:var(--text-dim); padding:8px; border-radius:10px; display:flex; }
+  .icon-btn:active{ background:var(--surface-alt); }
+  .whoami{ display:flex; align-items:center; gap:6px; background:var(--surface); border:1px solid var(--border);
+    padding:6px 10px 6px 8px; border-radius:20px; font-size:12.5px; font-weight:600; }
+  .whoami .dot{ width:8px; height:8px; border-radius:50%; }
+
+  /* ---------- Summary strip ---------- */
+  .summary{ margin:12px 14px 0; background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:14px; }
+  .summary-top{ display:flex; justify-content:space-between; align-items:baseline; margin-bottom:10px; }
+  .summary-label{ font-size:11px; color:var(--text-faint); text-transform:uppercase; letter-spacing:0.6px; }
+  .summary-total{ font-family:var(--mono); font-size:24px; font-weight:700; }
+  .summary-filtered-tag{ font-size:10.5px; color:var(--kitty); font-family:var(--mono); border:1px solid var(--kitty); border-radius:6px; padding:2px 6px; }
+  .summary-people{ display:flex; gap:10px; }
+  .person-card{ flex:1; border-radius:var(--radius-sm); padding:10px 10px; border:1px solid var(--border); }
+  .person-card.ahling{ background:var(--ahling-soft); border-color:#4a3a20; }
+  .person-card.gautam{ background:var(--gautam-soft); border-color:#1f3837; }
+  .person-card-name{ font-size:11.5px; font-weight:700; margin-bottom:4px; display:flex; align-items:center; gap:5px; }
+  .person-card-name .dot{ width:7px; height:7px; border-radius:50%; }
+  .person-card .paid{ font-size:10.5px; color:var(--text-dim); font-family:var(--mono); }
+  .person-card .net{ font-family:var(--mono); font-size:14px; font-weight:700; margin-top:3px; }
+  .net.pos{ color:var(--success); } .net.neg{ color:var(--danger); } .net.zero{ color:var(--text-dim); }
+  .settle-line{ margin-top:10px; padding-top:10px; border-top:1px dashed var(--border); font-size:12.5px; text-align:center; color:var(--text-dim); }
+  .settle-line strong{ color:var(--text); }
+
+  /* ---------- Tabs ---------- */
+  .tabs{ display:flex; gap:6px; margin:12px 14px 0; background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:4px; }
+  .tab-btn{ flex:1; background:none; border:none; color:var(--text-dim); padding:9px 4px; border-radius:9px; font-size:13px; font-weight:600; }
+  .tab-btn.active{ background:var(--surface-raised); color:var(--text); }
+
+  /* ---------- Filter chips ---------- */
+  .chip-row{ display:flex; gap:7px; overflow-x:auto; padding:10px 14px 2px; scrollbar-width:none; }
+  .chip-row::-webkit-scrollbar{ display:none; }
+  .chip{ flex:0 0 auto; background:var(--surface); border:1.5px solid var(--border); color:var(--text-dim);
+    padding:9px 14px; border-radius:20px; font-size:12.5px; font-weight:600; white-space:nowrap; }
+  .chip.selected{ background:var(--text); color:var(--bg); border-color:var(--text); }
+  .chip.selected::before{ content:"\2713 "; }
+  .chip[data-kind="person"].selected[data-person="Ahling"]{ background:var(--ahling); border-color:var(--ahling); color:#221a0d; }
+  .chip[data-kind="person"].selected[data-person="Gautam"]{ background:var(--gautam); border-color:var(--gautam); color:#0c1e1c; }
+
+  /* ---------- Expense list ---------- */
+  #expenseList{ padding:10px 14px 20px; display:flex; flex-direction:column; gap:9px; }
+  .expense-card{ display:flex; width:100%; text-align:left; align-items:center; gap:11px;
+    background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-sm); padding:12px; color:var(--text); }
+  .exp-cat-badge{ width:38px; height:38px; border-radius:10px; display:flex; align-items:center; justify-content:center;
+    font-size:14px; font-weight:800; font-family:var(--mono); flex-shrink:0; }
+  .exp-mid{ flex:1; min-width:0; }
+  .exp-cat{ font-size:11px; color:var(--text-faint); text-transform:uppercase; letter-spacing:0.4px; }
+  .exp-desc{ font-size:14.5px; font-weight:600; margin-top:1px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .exp-meta{ font-size:11.5px; color:var(--text-dim); margin-top:3px; font-family:var(--mono); display:flex; gap:6px; flex-wrap:wrap; align-items:center; }
+  .tag-mini{ border:1px solid var(--border); border-radius:5px; padding:1px 5px; font-size:10px; }
+  .tag-mini.kitty{ color:var(--kitty); border-color:var(--kitty); }
+  .exp-right{ text-align:right; flex-shrink:0; }
+  .exp-amount{ font-family:var(--mono); font-weight:700; font-size:15px; }
+  .exp-orig{ font-size:10.5px; color:var(--text-faint); font-family:var(--mono); }
+  .empty-state{ text-align:center; padding:50px 20px; color:var(--text-faint); }
+  .empty-state svg{ width:40px; height:40px; margin-bottom:10px; opacity:0.5; }
+  .empty-state p{ font-size:13.5px; margin:4px 0; }
+
+  /* ---------- Settlement panel ---------- */
+  .panel{ margin:12px 14px; }
+  .panel-card{ background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:18px; }
+  .panel-card h2{ font-size:14px; margin:0 0 12px; color:var(--text-dim); text-transform:uppercase; letter-spacing:0.5px; }
+  .settle-hero{ text-align:center; padding:18px 10px; }
+  .settle-hero .big{ font-family:var(--mono); font-size:26px; font-weight:800; margin:8px 0 4px; }
+  .settle-hero .sub{ font-size:13px; color:var(--text-dim); }
+  .settle-hero .icon-wrap{ width:52px; height:52px; margin:0 auto; border-radius:50%; display:flex; align-items:center; justify-content:center; }
+  .breakdown-row{ display:flex; justify-content:space-between; padding:9px 0; border-bottom:1px solid var(--border); font-size:13px; }
+  .breakdown-row:last-child{ border-bottom:none; }
+  .breakdown-row .val{ font-family:var(--mono); font-weight:600; }
+
+  /* ---------- Kitty panel ---------- */
+  .kitty-gauge{ height:14px; border-radius:8px; background:var(--surface-alt); overflow:hidden; border:1px solid var(--border); margin:10px 0 6px; }
+  .kitty-gauge-fill{ height:100%; background:var(--kitty); }
+  .kitty-gauge-fill.low{ background:var(--danger); }
+  .kitty-numbers{ display:flex; justify-content:space-between; font-size:11.5px; color:var(--text-dim); font-family:var(--mono); }
+  .kitty-warning{ margin-top:10px; background:var(--danger-soft); border:1px solid var(--danger); color:#ffb3af;
+    border-radius:var(--radius-sm); padding:10px 12px; font-size:12.5px; display:flex; gap:8px; align-items:flex-start; }
+  .kitty-warning svg{ width:16px; height:16px; flex-shrink:0; margin-top:1px; }
+  .topup-row{ display:flex; justify-content:space-between; align-items:center; padding:10px 0; border-bottom:1px solid var(--border); font-size:13px; }
+  .topup-row:last-child{ border-bottom:none; }
+  .topup-who{ font-weight:700; }
+  .topup-amt{ font-family:var(--mono); }
+  .btn-secondary{ width:100%; margin-top:14px; background:var(--surface-raised); border:1px solid var(--border); color:var(--text);
+    padding:13px; border-radius:var(--radius-sm); font-size:13.5px; font-weight:700; }
+  .btn-secondary:active{ background:var(--surface-alt); }
+
+  /* ---------- FAB & bottom nav ---------- */
+  .fab-bar{ position:fixed; left:0; right:0; bottom:0; z-index:30; background:var(--bg); border-top:1px solid var(--border);
+    padding: 10px 14px calc(10px + env(safe-area-inset-bottom)); display:flex; gap:10px; }
+  .fab-add{ flex:1; background:var(--text); color:var(--bg); border:none; border-radius:var(--radius-sm);
+    padding:15px; font-size:15px; font-weight:800; display:flex; align-items:center; justify-content:center; gap:8px; }
+  .fab-add:active{ opacity:0.85; }
+  .fab-export{ background:var(--surface); border:1px solid var(--border); color:var(--text); border-radius:var(--radius-sm);
+    padding:15px 16px; display:flex; align-items:center; justify-content:center; }
+  .fab-export:active{ background:var(--surface-alt); }
+
+  /* ---------- Modal ---------- */
+  .modal-backdrop{ position:fixed; inset:0; background:rgba(0,0,0,0.55); z-index:50; display:flex; align-items:flex-end; }
+  .modal-sheet{ background:var(--bg); width:100%; max-height:92dvh; overflow-y:auto; border-radius:20px 20px 0 0;
+    border:1px solid var(--border); border-bottom:none; padding:18px 18px calc(24px + env(safe-area-inset-bottom)); }
+  .modal-handle{ width:38px; height:4px; background:var(--border); border-radius:3px; margin:0 auto 14px; }
+  .modal-title{ font-size:17px; font-weight:800; margin:0 0 16px; }
+  .field{ margin-bottom:15px; }
+  .field label{ display:block; font-size:11.5px; color:var(--text-faint); text-transform:uppercase; letter-spacing:0.5px; margin-bottom:6px; }
+  .field input[type=text], .field input[type=number], .field input[type=date], .field select, .field textarea{
+    width:100%; background:var(--surface); border:1.5px solid var(--border); color:var(--text);
+    padding:12px 12px; border-radius:var(--radius-sm); font-size:15px; }
+  .field textarea{ min-height:60px; resize:vertical; }
+  .field input:focus, .field select:focus, .field textarea:focus{ outline:none; border-color:var(--kitty); }
+  .row2{ display:flex; gap:10px; }
+  .row2 > .field{ flex:1; }
+  .amt-row{ display:flex; gap:8px; }
+  .amt-row input[type=number]{ flex:1.4; }
+  .amt-row select{ flex:0.9; }
+  .rate-hint{ font-size:11px; color:var(--text-faint); margin-top:5px; font-family:var(--mono); }
+  .seg{ display:flex; border:1.5px solid var(--border); border-radius:var(--radius-sm); overflow:hidden; }
+  .seg button{ flex:1; background:var(--surface); border:none; color:var(--text-dim); padding:12px 6px; font-size:13.5px; font-weight:700; border-right:1px solid var(--border); }
+  .seg button:last-child{ border-right:none; }
+  .seg button.active{ background:var(--surface-raised); color:var(--text); }
+  .seg button[data-val="Ahling"].active{ background:var(--ahling); color:#221a0d; }
+  .seg button[data-val="Gautam"].active{ background:var(--gautam); color:#0c1e1c; }
+  .seg button[data-val="kitty"].active{ background:var(--kitty); color:#221030; }
+  .seg button[data-val="reimburse"].active{ background:var(--surface-raised); color:var(--text); border:1px solid var(--text); }
+  .custom-split{ display:flex; gap:10px; margin-top:10px; }
+  .custom-split .field{ flex:1; margin-bottom:0; }
+  .modal-actions{ display:flex; gap:10px; margin-top:6px; }
+  .btn-save{ flex:1; background:var(--text); color:var(--bg); border:none; padding:15px; border-radius:var(--radius-sm); font-size:15px; font-weight:800; }
+  .btn-save:active{ opacity:0.85; }
+  .btn-cancel{ background:var(--surface); border:1px solid var(--border); color:var(--text-dim); padding:15px 18px; border-radius:var(--radius-sm); font-size:14px; font-weight:700; }
+  .btn-delete{ width:100%; margin-top:10px; background:var(--danger-soft); border:1px solid var(--danger); color:#ffb3af; padding:13px; border-radius:var(--radius-sm); font-size:13.5px; font-weight:700; }
+  .split-info{ font-size:12px; color:var(--text-dim); background:var(--surface-alt); border-radius:var(--radius-sm); padding:10px 11px; margin-top:4px; }
+
+  /* ---------- Confirm dialog ---------- */
+  .confirm-backdrop{ position:fixed; inset:0; background:rgba(0,0,0,0.6); z-index:60; display:flex; align-items:center; justify-content:center; padding:24px; }
+  .confirm-box{ background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:20px; max-width:320px; width:100%; text-align:center; }
+  .confirm-box p{ font-size:14.5px; margin:0 0 18px; color:var(--text); }
+  .confirm-actions{ display:flex; gap:10px; }
+  .confirm-actions button{ flex:1; padding:13px; border-radius:var(--radius-sm); font-size:14px; font-weight:700; border:1px solid var(--border); }
+  .confirm-actions .confirm-yes{ background:var(--danger); border-color:var(--danger); color:#fff; }
+  .confirm-actions .confirm-no{ background:var(--surface-raised); color:var(--text); }
+
+  /* ---------- Toast ---------- */
+  #toast{ position:fixed; left:50%; bottom:100px; transform:translateX(-50%) translateY(20px); z-index:80;
+    background:var(--text); color:var(--bg); padding:11px 18px; border-radius:24px; font-size:13.5px; font-weight:700;
+    opacity:0; pointer-events:none; display:flex; align-items:center; gap:6px; }
+  #toast.show{ opacity:1; transform:translateX(-50%) translateY(0); }
+
+  @media (min-width:640px){
+    #app{ max-width:520px; margin:0 auto; }
+    header.topbar, .modal-backdrop{ max-width:520px; margin:0 auto; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ============ IDENTITY GATE ============ -->
+<div id="gate">
+  <svg class="gate-logo" viewBox="0 0 100 100" fill="none">
+    <rect width="100" height="100" rx="20" fill="#1E242A"/><path d="M38 31v-7a5 5 0 0 1 5-5h14a5 5 0 0 1 5 5v7" stroke="#4FA3A0" stroke-width="6" fill="none"/><rect x="16" y="31" width="68" height="48" rx="9" fill="#4FA3A0"/><rect x="16" y="49" width="68" height="10" fill="#E8A33D"/><circle cx="30" cy="84" r="4" fill="#9AA5AD"/><circle cx="70" cy="84" r="4" fill="#9AA5AD"/>
+  </svg>
+  <h1 id="gateTitle">Trip Expenses</h1>
+  <p id="gateSub">Trip TBD</p>
+  <div class="gate-buttons">
+    <button class="gate-btn" data-person="Ahling"><span>Ahling</span><span class="swatch"></span></button>
+    <button class="gate-btn" data-person="Gautam"><span>Gautam</span><span class="swatch"></span></button>
+  </div>
+  <p class="gate-foot">Pick who you are on this phone. You can change this later from the header. Data is stored only on this device -- export a backup often.</p>
+</div>
+
+<!-- ============ MAIN APP ============ -->
+<div id="app" class="hidden">
+  <header class="topbar">
+    <button class="brand brand-btn" id="brandBtn" title="Edit trip name &amp; dates">
+      <svg viewBox="0 0 100 100" fill="none"><rect width="100" height="100" rx="20" fill="#1E242A"/><path d="M38 31v-7a5 5 0 0 1 5-5h14a5 5 0 0 1 5 5v7" stroke="#4FA3A0" stroke-width="6" fill="none"/><rect x="16" y="31" width="68" height="48" rx="9" fill="#4FA3A0"/><rect x="16" y="49" width="68" height="10" fill="#E8A33D"/><circle cx="30" cy="84" r="4" fill="#9AA5AD"/><circle cx="70" cy="84" r="4" fill="#9AA5AD"/></svg>
+      <div>
+        <div class="brand-text" id="brandTitle">Trip Expenses</div>
+        <div class="brand-sub" id="brandSub">TRIP TBD</div>
+      </div>
+    </button>
+    <button class="whoami" id="whoamiBtn">
+      <span class="dot" id="whoamiDot"></span>
+      <span id="whoamiName">--</span>
+    </button>
+  </header>
+
+  <div class="summary">
+    <div class="summary-top">
+      <div>
+        <div class="summary-label">Total trip spend</div>
+        <div class="summary-total" id="totalSpend">&#8377;0</div>
+      </div>
+      <div id="filteredTag" class="summary-filtered-tag hidden">Filtered view</div>
+    </div>
+    <div class="summary-people">
+      <div class="person-card ahling">
+        <div class="person-card-name"><span class="dot" style="background:var(--ahling)"></span>Ahling</div>
+        <div class="paid" id="ahlingPaid">Paid &#8377;0</div>
+        <div class="net" id="ahlingNet">--</div>
+      </div>
+      <div class="person-card gautam">
+        <div class="person-card-name"><span class="dot" style="background:var(--gautam)"></span>Gautam</div>
+        <div class="paid" id="gautamPaid">Paid &#8377;0</div>
+        <div class="net" id="gautamNet">--</div>
+      </div>
+    </div>
+    <div class="settle-line" id="settleLine">All settled</div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab-btn active" data-tab="expenses">Expenses</button>
+    <button class="tab-btn" data-tab="settlement">Settlement</button>
+    <button class="tab-btn" data-tab="kitty">Kitty</button>
+  </div>
+
+  <!-- EXPENSES TAB -->
+  <div id="tab-expenses">
+    <div class="chip-row" id="categoryChips"></div>
+    <div class="chip-row" id="personChips"></div>
+    <div id="expenseList"></div>
+  </div>
+
+  <!-- SETTLEMENT TAB -->
+  <div id="tab-settlement" class="hidden panel">
+    <div class="panel-card">
+      <h2>Settlement</h2>
+      <div class="settle-hero">
+        <div class="icon-wrap" id="settleIconWrap">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" id="settleIcon"><path d="M4 12h16m0 0-5-5m5 5-5 5" stroke="#ECEEF0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+        <div class="big" id="settleBig">All settled</div>
+        <div class="sub" id="settleSub">Reimbursement + kitty top-ups combined</div>
+      </div>
+      <div class="breakdown-row"><span>Ahling paid (total)</span><span class="val" id="brAhlingPaid">&#8377;0</span></div>
+      <div class="breakdown-row"><span>Gautam paid (total)</span><span class="val" id="brGautamPaid">&#8377;0</span></div>
+      <div class="breakdown-row"><span>Ahling net balance</span><span class="val" id="brAhlingNet">&#8377;0</span></div>
+      <div class="breakdown-row"><span>Gautam net balance</span><span class="val" id="brGautamNet">&#8377;0</span></div>
+    </div>
+  </div>
+
+  <!-- KITTY TAB -->
+  <div id="tab-kitty" class="hidden panel">
+    <div class="panel-card">
+      <h2>Kitty pool</h2>
+      <div class="kitty-numbers"><span>Contributed</span><span id="kittyContributed">&#8377;0</span></div>
+      <div class="kitty-gauge"><div class="kitty-gauge-fill" id="kittyGaugeFill" style="width:0%"></div></div>
+      <div class="kitty-numbers"><span>Drawn: <span id="kittyDrawn">&#8377;0</span></span><span>Balance: <strong id="kittyBalance">&#8377;0</strong></span></div>
+      <div id="kittyWarning" class="kitty-warning hidden">
+        <svg viewBox="0 0 24 24" fill="none"><path d="M12 9v4m0 4h.01M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z" stroke="#ffb3af" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span>Kitty balance is low -- top up before the next round of shared expenses.</span>
+      </div>
+      <button class="btn-secondary" id="addTopupBtn">+ Add kitty top-up</button>
+    </div>
+    <div class="panel-card" style="margin-top:12px;">
+      <h2>Top-up history</h2>
+      <div id="topupList"><div class="empty-state"><p>No top-ups logged yet.</p></div></div>
+    </div>
+  </div>
+
+  <div class="fab-bar">
+    <button class="fab-add" id="fabAdd">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>
+      Add expense
+    </button>
+    <button class="fab-export" id="fabExport" title="Export to .xlsx">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+(function(){
+"use strict";
+
+/* ============ CONSTANTS ============ */
+var PEOPLE = ["Ahling","Gautam"];
+var PEOPLE_COLOR = { Ahling: "#E8A33D", Gautam: "#4FA3A0" };
+var CATEGORIES = [
+  "Airfare",
+  "Hotel",
+  "Taxi",
+  "Food",
+  "Local Transport",
+  "Incidentals",
+  "Shopping"
+];
+var CAT_SHORT = {
+  "Airfare": "AIR",
+  "Hotel": "HTL",
+  "Taxi": "TAXI",
+  "Food": "FOOD",
+  "Local Transport": "TRVL",
+  "Incidentals": "INCD",
+  "Shopping": "SHOP"
+};
+// Starting rates only -- the rate is editable on every expense and the last one used is remembered.
+var CURRENCIES = ["INR","USD","EUR"];
+var DEFAULT_RATES = { INR: 1, USD: 90, EUR: 105 };
+var DEFAULT_TRIP = { name: "Trip Expenses", dates: "Trip TBD" };
+
+var LS_KEYS = {
+  identity: "trip_identity_v1",
+  expenses: "trip_expenses_v1",
+  topups: "trip_kitty_topups_v1",
+  rates: "trip_last_rates_v1",
+  trip: "trip_info_v1"
+};
+
+/* ============ STATE ============ */
+var state = {
+  identity: null,
+  expenses: [],
+  topups: [],
+  lastRates: Object.assign({}, DEFAULT_RATES),
+  trip: Object.assign({}, DEFAULT_TRIP),
+  activeCategory: "All",
+  activePerson: "All",
+  activeTab: "expenses",
+  editingExpenseId: null,
+  editingTopupId: null
+};
+
+/* ============ STORAGE (write local first, always) ============ */
+function loadState(){
+  try{
+    var id = localStorage.getItem(LS_KEYS.identity);
+    if(id) state.identity = id;
+    var ex = localStorage.getItem(LS_KEYS.expenses);
+    state.expenses = ex ? JSON.parse(ex) : [];
+    var tu = localStorage.getItem(LS_KEYS.topups);
+    state.topups = tu ? JSON.parse(tu) : [];
+    var rt = localStorage.getItem(LS_KEYS.rates);
+    if(rt) state.lastRates = Object.assign({}, DEFAULT_RATES, JSON.parse(rt));
+    var tr = localStorage.getItem(LS_KEYS.trip);
+    if(tr) state.trip = Object.assign({}, DEFAULT_TRIP, JSON.parse(tr));
+  }catch(e){ console.error("Load failed", e); }
+}
+function saveExpenses(){ try{ localStorage.setItem(LS_KEYS.expenses, JSON.stringify(state.expenses)); }catch(e){ console.error(e); } }
+function saveTopups(){ try{ localStorage.setItem(LS_KEYS.topups, JSON.stringify(state.topups)); }catch(e){ console.error(e); } }
+function saveRates(){ try{ localStorage.setItem(LS_KEYS.rates, JSON.stringify(state.lastRates)); }catch(e){ console.error(e); } }
+function saveTrip(){ try{ localStorage.setItem(LS_KEYS.trip, JSON.stringify(state.trip)); }catch(e){ console.error(e); } }
+function saveIdentity(p){ try{ localStorage.setItem(LS_KEYS.identity, p); }catch(e){ console.error(e); } }
+
+/* ============ HELPERS ============ */
+function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,8); }
+function fmtINR(n){
+  var v = Math.round(n);
+  var neg = v < 0; v = Math.abs(v);
+  var s = v.toString();
+  var last3 = s.slice(-3);
+  var rest = s.slice(0,-3);
+  if(rest !== "") last3 = "," + last3;
+  var formatted = rest.replace(/\B(?=(\d{2})+(?!\d))/g, ",") + last3;
+  return (neg? "-":"") + "\u20B9" + formatted;
+}
+function todayStr(){
+  var d = new Date();
+  return d.toISOString().slice(0,10);
+}
+function toast(msg){
+  var t = document.getElementById("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(toast._h);
+  toast._h = setTimeout(function(){ t.classList.remove("show"); }, 1800);
+}
+function escapeHtml(s){
+  return String(s||"").replace(/[&<>"']/g, function(c){
+    return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+  });
+}
+
+/* ============ SPLIT / BALANCE ENGINE ============ */
+// Returns {Ahling: shareINR, Gautam: shareINR} for a shared item.
+function computeShares(amountINR, splitType, customAhlingPct){
+  if(splitType === "custom" && typeof customAhlingPct === "number"){
+    var aShare = amountINR * (customAhlingPct/100);
+    var gShare = amountINR - aShare;
+    return { Ahling: aShare, Gautam: gShare };
+  }
+  var half = amountINR/2;
+  return { Ahling: half, Gautam: half };
+}
+
+function computeBalances(expenseList, topupList){
+  // positive balance = that person is owed money by the other
+  var balance = { Ahling: 0, Gautam: 0 };
+  var paidTotal = { Ahling: 0, Gautam: 0 };
+
+  expenseList.forEach(function(e){
+    paidTotal[e.paidBy] = (paidTotal[e.paidBy]||0) + e.amountINR;
+    if(e.participants === "both" && e.funding === "reimburse"){
+      var shares = computeShares(e.amountINR, e.splitType, e.customAhlingPct);
+      var other = e.paidBy === "Ahling" ? "Gautam" : "Ahling";
+      balance[e.paidBy] += shares[other];
+      balance[other] -= shares[other];
+    }
+    // personal (single-participant) and kitty-funded expenses: no direct balance effect
+  });
+
+  topupList.forEach(function(t){
+    var shares = computeShares(t.amountINR, t.splitType, t.customAhlingPct);
+    var other = t.contributedBy === "Ahling" ? "Gautam" : "Ahling";
+    balance[t.contributedBy] += shares[other];
+    balance[other] -= shares[other];
+  });
+
+  return { balance: balance, paidTotal: paidTotal };
+}
+
+function computeKitty(){
+  var contributed = state.topups.reduce(function(s,t){ return s + t.amountINR; }, 0);
+  var drawn = state.expenses.filter(function(e){ return e.funding === "kitty" && e.participants === "both"; })
+    .reduce(function(s,e){ return s + e.amountINR; }, 0);
+  return { contributed: contributed, drawn: drawn, balance: contributed - drawn };
+}
+
+/* ============ RENDER: GATE ============ */
+function initGate(){
+  document.querySelectorAll(".gate-btn").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      var person = btn.getAttribute("data-person");
+      state.identity = person;
+      saveIdentity(person);
+      showApp();
+    });
+  });
+}
+
+function showApp(){
+  document.getElementById("gate").classList.add("hidden");
+  document.getElementById("app").classList.remove("hidden");
+  document.getElementById("whoamiName").textContent = state.identity;
+  document.getElementById("whoamiDot").style.background = PEOPLE_COLOR[state.identity];
+  renderAll();
+}
+
+/* ============ RENDER: CHIPS ============ */
+function renderChips(){
+  var catRow = document.getElementById("categoryChips");
+  var perRow = document.getElementById("personChips");
+  var cats = ["All"].concat(CATEGORIES);
+  catRow.innerHTML = cats.map(function(c){
+    var sel = state.activeCategory === c ? "selected" : "";
+    return '<button class="chip '+sel+'" data-kind="category" data-cat="'+escapeHtml(c)+'">'+escapeHtml(c === "All" ? "All" : CAT_SHORT[c])+'</button>';
+  }).join("");
+  var people = ["All"].concat(PEOPLE);
+  perRow.innerHTML = people.map(function(p){
+    var sel = state.activePerson === p ? "selected" : "";
+    return '<button class="chip '+sel+'" data-kind="person" data-person="'+escapeHtml(p)+'">'+escapeHtml(p)+'</button>';
+  }).join("");
+
+  catRow.querySelectorAll(".chip").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      state.activeCategory = btn.getAttribute("data-cat");
+      renderAll();
+    });
+  });
+  perRow.querySelectorAll(".chip").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      state.activePerson = btn.getAttribute("data-person");
+      renderAll();
+    });
+  });
+}
+
+function getFilteredExpenses(){
+  return state.expenses.filter(function(e){
+    var catOk = state.activeCategory === "All" || e.category === state.activeCategory;
+    var perOk = state.activePerson === "All" || e.paidBy === state.activePerson;
+    return catOk && perOk;
+  }).sort(function(a,b){ return b.date.localeCompare(a.date) || b.createdAt - a.createdAt; });
+}
+
+/* ============ RENDER: EXPENSE LIST ============ */
+function renderExpenseList(){
+  var list = getFilteredExpenses();
+  var el = document.getElementById("expenseList");
+  if(list.length === 0){
+    el.innerHTML = '<div class="empty-state">'+
+      '<svg viewBox="0 0 24 24" fill="none"><path d="M4 12h16m0 0-5-5m5 5-5 5" stroke="#6B7680" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>'+
+      '<p>No expenses match this filter.</p><p>Tap "Add expense" to log the first one.</p></div>';
+    return;
+  }
+  el.innerHTML = list.map(function(e){
+    var badgeColor = e.paidBy === "Ahling" ? "var(--ahling-soft)" : "var(--gautam-soft)";
+    var badgeText = e.paidBy === "Ahling" ? "var(--ahling)" : "var(--gautam)";
+    var origLine = e.currency !== "INR" ? '<div class="exp-orig">'+e.currency+' '+e.amountOriginal+' @ '+e.rate+'</div>' : "";
+    var partTag = e.participants === "both" ? "Both" : e.paidBy;
+    var fundTag = e.participants === "both" ? (e.funding === "kitty" ? '<span class="tag-mini kitty">KITTY</span>' : '<span class="tag-mini">REIMB</span>') : '<span class="tag-mini">PERSONAL</span>';
+    return '<button class="expense-card" data-id="'+e.id+'">'+
+      '<div class="exp-cat-badge" style="background:'+badgeColor+';color:'+badgeText+'">'+escapeHtml(CAT_SHORT[e.category]||"?")+'</div>'+
+      '<div class="exp-mid">'+
+        '<div class="exp-cat">'+escapeHtml(e.category)+'</div>'+
+        '<div class="exp-desc">'+escapeHtml(e.description || "(no description)")+'</div>'+
+        '<div class="exp-meta"><span>'+e.date+'</span><span>&#183;</span><span>Paid: '+e.paidBy+'</span><span>&#183;</span><span>'+partTag+'</span>'+fundTag+'</div>'+
+      '</div>'+
+      '<div class="exp-right"><div class="exp-amount">'+fmtINR(e.amountINR)+'</div>'+origLine+'</div>'+
+    '</button>';
+  }).join("");
+  el.querySelectorAll(".expense-card").forEach(function(card){
+    card.addEventListener("click", function(){ openExpenseModal(card.getAttribute("data-id")); });
+  });
+}
+
+/* ============ RENDER: SUMMARY ============ */
+function renderSummary(){
+  var filtered = getFilteredExpenses();
+  var isFiltered = state.activeCategory !== "All" || state.activePerson !== "All";
+  document.getElementById("filteredTag").classList.toggle("hidden", !isFiltered);
+
+  var totalAll = state.expenses.reduce(function(s,e){ return s + e.amountINR; }, 0);
+  var totalShown = filtered.reduce(function(s,e){ return s + e.amountINR; }, 0);
+  document.getElementById("totalSpend").textContent = fmtINR(isFiltered ? totalShown : totalAll);
+
+  var full = computeBalances(state.expenses, state.topups);
+  document.getElementById("ahlingPaid").textContent = "Paid " + fmtINR(full.paidTotal.Ahling||0);
+  document.getElementById("gautamPaid").textContent = "Paid " + fmtINR(full.paidTotal.Gautam||0);
+
+  setNet("ahlingNet", full.balance.Ahling);
+  setNet("gautamNet", full.balance.Gautam);
+
+  var diff = Math.round(full.balance.Ahling);
+  var line = document.getElementById("settleLine");
+  if(Math.abs(diff) < 1){
+    line.innerHTML = "All settled";
+  } else if(diff > 0){
+    line.innerHTML = "<strong>Gautam owes Ahling "+fmtINR(diff)+"</strong>";
+  } else {
+    line.innerHTML = "<strong>Ahling owes Gautam "+fmtINR(Math.abs(diff))+"</strong>";
+  }
+}
+function setNet(elId, val){
+  var el = document.getElementById(elId);
+  var rounded = Math.round(val);
+  el.classList.remove("pos","neg","zero");
+  if(Math.abs(rounded) < 1){ el.textContent = "Settled"; el.classList.add("zero"); }
+  else if(rounded > 0){ el.textContent = "Owed " + fmtINR(rounded); el.classList.add("pos"); }
+  else { el.textContent = "Owes " + fmtINR(Math.abs(rounded)); el.classList.add("neg"); }
+}
+
+/* ============ RENDER: SETTLEMENT TAB ============ */
+function renderSettlement(){
+  var full = computeBalances(state.expenses, state.topups);
+  var diff = Math.round(full.balance.Ahling);
+  var big = document.getElementById("settleBig");
+  var wrap = document.getElementById("settleIconWrap");
+  var icon = document.getElementById("settleIcon");
+  if(Math.abs(diff) < 1){
+    big.textContent = "All settled";
+    wrap.style.background = "var(--surface-alt)";
+    icon.innerHTML = '<path d="M5 13l4 4L19 7" stroke="#6FBF8B" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>';
+  } else if(diff > 0){
+    big.textContent = "Gautam pays Ahling " + fmtINR(diff);
+    wrap.style.background = "var(--gautam-soft)";
+    icon.innerHTML = '<path d="M4 12h16m0 0-5-5m5 5-5 5" stroke="#4FA3A0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>';
+  } else {
+    big.textContent = "Ahling pays Gautam " + fmtINR(Math.abs(diff));
+    wrap.style.background = "var(--ahling-soft)";
+    icon.innerHTML = '<path d="M20 12H4m0 0 5-5m-5 5 5 5" stroke="#E8A33D" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>';
+  }
+  document.getElementById("brAhlingPaid").textContent = fmtINR(full.paidTotal.Ahling||0);
+  document.getElementById("brGautamPaid").textContent = fmtINR(full.paidTotal.Gautam||0);
+  document.getElementById("brAhlingNet").textContent = (full.balance.Ahling>=0?"+":"") + fmtINR(full.balance.Ahling);
+  document.getElementById("brGautamNet").textContent = (full.balance.Gautam>=0?"+":"") + fmtINR(full.balance.Gautam);
+}
+
+/* ============ RENDER: KITTY TAB ============ */
+function renderKitty(){
+  var k = computeKitty();
+  document.getElementById("kittyContributed").textContent = fmtINR(k.contributed);
+  document.getElementById("kittyDrawn").textContent = fmtINR(k.drawn);
+  document.getElementById("kittyBalance").textContent = fmtINR(k.balance);
+  var pct = k.contributed > 0 ? Math.max(0, Math.min(100, (k.balance / k.contributed) * 100)) : 0;
+  var fill = document.getElementById("kittyGaugeFill");
+  fill.style.width = pct + "%";
+  var low = k.contributed > 0 && (k.balance / k.contributed) < 0.15;
+  fill.classList.toggle("low", low);
+  document.getElementById("kittyWarning").classList.toggle("hidden", !low);
+
+  var list = state.topups.slice().sort(function(a,b){ return b.date.localeCompare(a.date) || b.createdAt-a.createdAt; });
+  var el = document.getElementById("topupList");
+  if(list.length === 0){
+    el.innerHTML = '<div class="empty-state"><p>No top-ups logged yet.</p></div>';
+    return;
+  }
+  el.innerHTML = list.map(function(t){
+    return '<button class="topup-row" data-topup-id="'+t.id+'" style="width:100%;background:none;border:none;color:inherit;text-align:left;border-bottom:1px solid var(--border);">'+
+      '<span><span class="topup-who">'+t.contributedBy+'</span> &#183; '+t.date+'</span>'+
+      '<span class="topup-amt">'+fmtINR(t.amountINR)+'</span>'+
+    '</button>';
+  }).join("");
+  el.querySelectorAll(".topup-row").forEach(function(row){
+    row.addEventListener("click", function(){ openTopupModal(row.getAttribute("data-topup-id")); });
+  });
+}
+
+function renderAll(){
+  renderChips();
+  renderExpenseList();
+  renderSummary();
+  renderSettlement();
+  renderKitty();
+}
+
+/* ============ TABS ============ */
+document.querySelectorAll(".tab-btn").forEach(function(btn){
+  btn.addEventListener("click", function(){
+    document.querySelectorAll(".tab-btn").forEach(function(b){ b.classList.remove("active"); });
+    btn.classList.add("active");
+    var tab = btn.getAttribute("data-tab");
+    state.activeTab = tab;
+    ["expenses","settlement","kitty"].forEach(function(t){
+      document.getElementById("tab-"+t).classList.toggle("hidden", t !== tab);
+    });
+  });
+});
+
+/* ============ WHOAMI SWITCH ============ */
+document.getElementById("whoamiBtn").addEventListener("click", function(){
+  var other = state.identity === "Ahling" ? "Gautam" : "Ahling";
+  showConfirm("Switch this device to "+other+"? (This only changes who taps 'Paid by' by default -- data stays shared.)", function(){
+    state.identity = other;
+    saveIdentity(other);
+    document.getElementById("whoamiName").textContent = state.identity;
+    document.getElementById("whoamiDot").style.background = PEOPLE_COLOR[state.identity];
+    toast("Switched to " + other);
+  }, "Switch");
+});
+
+/* ============ CONFIRM DIALOG ============ */
+function showConfirm(msg, onYes, yesLabel){
+  var backdrop = document.createElement("div");
+  backdrop.className = "confirm-backdrop";
+  backdrop.innerHTML = '<div class="confirm-box"><p>'+escapeHtml(msg)+'</p>'+
+    '<div class="confirm-actions">'+
+      '<button class="confirm-no">Cancel</button>'+
+      '<button class="confirm-yes">'+escapeHtml(yesLabel||"Delete")+'</button>'+
+    '</div></div>';
+  document.body.appendChild(backdrop);
+  backdrop.querySelector(".confirm-no").addEventListener("click", function(){ backdrop.remove(); });
+  backdrop.querySelector(".confirm-yes").addEventListener("click", function(){ backdrop.remove(); onYes(); });
+  backdrop.addEventListener("click", function(e){ if(e.target === backdrop) backdrop.remove(); });
+}
+
+/* ============ EXPENSE MODAL ============ */
+function openExpenseModal(id){
+  var editing = !!id;
+  var e = editing ? state.expenses.find(function(x){ return x.id === id; }) : null;
+  state.editingExpenseId = editing ? id : null;
+
+  var defaults = {
+    date: todayStr(),
+    category: CATEGORIES[0],
+    currency: "INR",
+    amountOriginal: "",
+    rate: state.lastRates.INR,
+    paidBy: state.identity || "Ahling",
+    participants: "both",
+    splitType: "equal",
+    customAhlingPct: 50,
+    funding: "reimburse",
+    description: "",
+    notes: ""
+  };
+  var d = editing ? Object.assign({}, defaults, e) : defaults;
+
+  var backdrop = document.createElement("div");
+  backdrop.className = "modal-backdrop";
+  backdrop.innerHTML =
+    '<div class="modal-sheet">'+
+      '<div class="modal-handle"></div>'+
+      '<div class="modal-title">'+(editing? "Edit expense" : "Add expense")+'</div>'+
+      '<div class="row2">'+
+        '<div class="field"><label>Date</label><input type="date" id="f-date" value="'+d.date+'"></div>'+
+        '<div class="field"><label>Category</label><select id="f-category">'+
+          CATEGORIES.map(function(c){ return '<option value="'+escapeHtml(c)+'" '+(c===d.category?"selected":"")+'>'+escapeHtml(c)+'</option>'; }).join("")+
+        '</select></div>'+
+      '</div>'+
+      '<div class="field"><label>Amount</label>'+
+        '<div class="amt-row">'+
+          '<input type="number" id="f-amount" inputmode="decimal" placeholder="0.00" value="'+escapeHtml(d.amountOriginal)+'" step="0.01" min="0">'+
+          '<select id="f-currency">'+ CURRENCIES.map(function(c){ return '<option value="'+c+'" '+(c===d.currency?"selected":"")+'>'+c+'</option>'; }).join("") +'</select>'+
+        '</div>'+
+        '<div class="rate-hint" id="rateHintWrap"></div>'+
+      '</div>'+
+      '<div class="field"><label>Paid by</label>'+
+        '<div class="seg" id="f-paidby">'+
+          PEOPLE.map(function(p){ return '<button type="button" data-val="'+p+'" class="'+(p===d.paidBy?"active":"")+'">'+p+'</button>'; }).join("")+
+        '</div></div>'+
+      '<div class="field"><label>Applies to</label>'+
+        '<div class="seg" id="f-participants">'+
+          '<button type="button" data-val="both" class="'+(d.participants==="both"?"active":"")+'">Both</button>'+
+          '<button type="button" data-val="Ahling" class="'+(d.participants==="Ahling"?"active":"")+'">Ahling only</button>'+
+          '<button type="button" data-val="Gautam" class="'+(d.participants==="Gautam"?"active":"")+'">Gautam only</button>'+
+        '</div></div>'+
+      '<div id="sharedFieldsWrap"></div>'+
+      '<div class="field"><label>Description</label><input type="text" id="f-desc" placeholder="e.g. Dinner on day 1" value="'+escapeHtml(d.description)+'"></div>'+
+      '<div class="field"><label>Notes (optional)</label><textarea id="f-notes" placeholder="Anything else worth remembering">'+escapeHtml(d.notes)+'</textarea></div>'+
+      '<div class="modal-actions">'+
+        '<button type="button" class="btn-cancel" id="cancelBtn">Cancel</button>'+
+        '<button type="button" class="btn-save" id="saveBtn">'+(editing? "Save changes":"Save expense")+'</button>'+
+      '</div>'+
+      (editing ? '<button type="button" class="btn-delete" id="deleteBtn">Delete this expense</button>' : '')+
+    '</div>';
+  document.body.appendChild(backdrop);
+
+  function renderRateHint(){
+    var cur = document.getElementById("f-currency").value;
+    var wrap = document.getElementById("rateHintWrap");
+    if(cur === "INR"){ wrap.innerHTML = ""; return; }
+    var rate = d.currency === cur ? d.rate : (state.lastRates[cur] || DEFAULT_RATES[cur]);
+    wrap.innerHTML = 'Rate to INR: <input type="number" id="f-rate" step="0.0001" min="0" value="'+rate+'" style="width:90px;background:var(--surface);border:1px solid var(--border);color:var(--text);border-radius:6px;padding:4px 6px;font-family:var(--mono);"> <span id="rateResult"></span>';
+    document.getElementById("f-rate").addEventListener("input", updateRateResult);
+    updateRateResult();
+  }
+  function updateRateResult(){
+    var amt = parseFloat(document.getElementById("f-amount").value)||0;
+    var cur = document.getElementById("f-currency").value;
+    var rateInput = document.getElementById("f-rate");
+    var rate = rateInput ? (parseFloat(rateInput.value)||0) : 1;
+    var wrap = document.getElementById("rateResult");
+    if(wrap) wrap.textContent = "= " + fmtINR(amt*rate);
+  }
+  function renderSharedFields(){
+    var participants = backdrop.querySelector("#f-participants .active").getAttribute("data-val");
+    var wrap = document.getElementById("sharedFieldsWrap");
+    if(participants !== "both"){ wrap.innerHTML = ""; return; }
+    wrap.innerHTML =
+      '<div class="field"><label>Funding</label>'+
+        '<div class="seg" id="f-funding">'+
+          '<button type="button" data-val="reimburse" class="'+(d.funding==="reimburse"?"active":"")+'">Reimburse later</button>'+
+          '<button type="button" data-val="kitty" class="'+(d.funding==="kitty"?"active":"")+'">From kitty</button>'+
+        '</div></div>'+
+      '<div class="field"><label>Split</label>'+
+        '<div class="seg" id="f-splittype">'+
+          '<button type="button" data-val="equal" class="'+(d.splitType==="equal"?"active":"")+'">Equal 50/50</button>'+
+          '<button type="button" data-val="custom" class="'+(d.splitType==="custom"?"active":"")+'">Custom</button>'+
+        '</div>'+
+        '<div id="customSplitWrap"></div>'+
+      '</div>';
+    wrap.querySelectorAll("#f-funding button").forEach(function(b){
+      b.addEventListener("click", function(){ setActive(wrap.querySelector("#f-funding"), b); });
+    });
+    wrap.querySelectorAll("#f-splittype button").forEach(function(b){
+      b.addEventListener("click", function(){ setActive(wrap.querySelector("#f-splittype"), b); renderCustomSplit(); });
+    });
+    renderCustomSplit();
+  }
+  function renderCustomSplit(){
+    var splitType = backdrop.querySelector("#f-splittype .active").getAttribute("data-val");
+    var wrap = document.getElementById("customSplitWrap");
+    if(splitType !== "custom"){ wrap.innerHTML = ""; return; }
+    wrap.innerHTML = '<div class="custom-split">'+
+      '<div class="field"><label>Ahling %</label><input type="number" id="f-ahlingpct" min="0" max="100" value="'+d.customAhlingPct+'"></div>'+
+      '<div class="field"><label>Gautam %</label><input type="number" id="f-gautampct" value="'+(100-d.customAhlingPct)+'" disabled></div>'+
+    '</div><div class="split-info">Gautam % auto-fills to keep the split at 100% total.</div>';
+    document.getElementById("f-ahlingpct").addEventListener("input", function(){
+      var v = Math.max(0, Math.min(100, parseFloat(this.value)||0));
+      document.getElementById("f-gautampct").value = (100-v).toFixed(1);
+    });
+  }
+  function setActive(container, btn){
+    container.querySelectorAll("button").forEach(function(b){ b.classList.remove("active"); });
+    btn.classList.add("active");
+  }
+
+  backdrop.querySelector("#f-paidby").querySelectorAll("button").forEach(function(b){
+    b.addEventListener("click", function(){ setActive(backdrop.querySelector("#f-paidby"), b); });
+  });
+  backdrop.querySelector("#f-participants").querySelectorAll("button").forEach(function(b){
+    b.addEventListener("click", function(){ setActive(backdrop.querySelector("#f-participants"), b); renderSharedFields(); });
+  });
+  document.getElementById("f-currency").addEventListener("change", renderRateHint);
+  document.getElementById("f-amount").addEventListener("input", updateRateResult);
+
+  renderRateHint();
+  renderSharedFields();
+
+  // Keyboard-safe scrolling on iOS
+  backdrop.querySelectorAll("input, textarea, select").forEach(function(inp){
+    inp.addEventListener("focus", function(){
+      setTimeout(function(){ inp.scrollIntoView({block:"center", behavior:"smooth"}); }, 300);
+    });
+  });
+
+  document.getElementById("cancelBtn").addEventListener("click", function(){ backdrop.remove(); });
+  backdrop.addEventListener("click", function(ev){ if(ev.target === backdrop) backdrop.remove(); });
+
+  document.getElementById("saveBtn").addEventListener("click", function(){
+    var amount = parseFloat(document.getElementById("f-amount").value);
+    if(!amount || amount <= 0){ toast("Enter a valid amount"); return; }
+    var currency = document.getElementById("f-currency").value;
+    var rateInput = document.getElementById("f-rate");
+    var rate = currency === "INR" ? 1 : (rateInput ? (parseFloat(rateInput.value)||0) : 0);
+    if(currency !== "INR" && rate <= 0){ toast("Enter a valid exchange rate"); return; }
+    var amountINR = amount * rate;
+    var paidBy = backdrop.querySelector("#f-paidby .active").getAttribute("data-val");
+    var participants = backdrop.querySelector("#f-participants .active").getAttribute("data-val");
+    var funding = "reimburse", splitType = "equal", customAhlingPct = 50;
+    if(participants === "both"){
+      funding = backdrop.querySelector("#f-funding .active").getAttribute("data-val");
+      splitType = backdrop.querySelector("#f-splittype .active").getAttribute("data-val");
+      if(splitType === "custom"){
+        customAhlingPct = Math.max(0, Math.min(100, parseFloat(document.getElementById("f-ahlingpct").value)||50));
+      }
+    }
+    var record = {
+      id: editing ? e.id : uid(),
+      createdAt: editing ? e.createdAt : Date.now(),
+      date: document.getElementById("f-date").value || todayStr(),
+      category: document.getElementById("f-category").value,
+      amountOriginal: amount,
+      currency: currency,
+      rate: rate,
+      amountINR: amountINR,
+      paidBy: paidBy,
+      participants: participants,
+      splitType: splitType,
+      customAhlingPct: customAhlingPct,
+      funding: funding,
+      description: document.getElementById("f-desc").value.trim(),
+      notes: document.getElementById("f-notes").value.trim()
+    };
+    if(currency !== "INR"){
+      state.lastRates[currency] = rate;
+      saveRates();
+    }
+    if(editing){
+      var idx = state.expenses.findIndex(function(x){ return x.id === e.id; });
+      state.expenses[idx] = record;
+    } else {
+      state.expenses.push(record);
+    }
+    saveExpenses();
+    backdrop.remove();
+    renderAll();
+    toast(editing ? "Expense updated" : "Expense saved");
+  });
+
+  if(editing){
+    document.getElementById("deleteBtn").addEventListener("click", function(){
+      showConfirm("Delete this expense? This can't be undone.", function(){
+        state.expenses = state.expenses.filter(function(x){ return x.id !== e.id; });
+        saveExpenses();
+        backdrop.remove();
+        renderAll();
+        toast("Expense deleted");
+      }, "Delete");
+    });
+  }
+}
+
+/* ============ KITTY TOPUP MODAL ============ */
+function openTopupModal(id){
+  var editing = !!id;
+  var t = editing ? state.topups.find(function(x){ return x.id === id; }) : null;
+  var defaults = {
+    date: todayStr(), currency: "INR", amountOriginal: "", rate: state.lastRates.INR,
+    contributedBy: state.identity || "Ahling", splitType: "equal", customAhlingPct: 50
+  };
+  var d = editing ? Object.assign({}, defaults, t) : defaults;
+
+  var backdrop = document.createElement("div");
+  backdrop.className = "modal-backdrop";
+  backdrop.innerHTML =
+    '<div class="modal-sheet">'+
+      '<div class="modal-handle"></div>'+
+      '<div class="modal-title">'+(editing?"Edit kitty top-up":"Add kitty top-up")+'</div>'+
+      '<div class="field"><label>Date</label><input type="date" id="t-date" value="'+d.date+'"></div>'+
+      '<div class="field"><label>Amount</label>'+
+        '<div class="amt-row">'+
+          '<input type="number" id="t-amount" inputmode="decimal" placeholder="0.00" value="'+escapeHtml(d.amountOriginal)+'" step="0.01" min="0">'+
+          '<select id="t-currency">'+ CURRENCIES.map(function(c){ return '<option value="'+c+'" '+(c===d.currency?"selected":"")+'>'+c+'</option>'; }).join("") +'</select>'+
+        '</div><div class="rate-hint" id="tRateHintWrap"></div>'+
+      '</div>'+
+      '<div class="field"><label>Contributed by</label>'+
+        '<div class="seg" id="t-by">'+ PEOPLE.map(function(p){ return '<button type="button" data-val="'+p+'" class="'+(p===d.contributedBy?"active":"")+'">'+p+'</button>'; }).join("") +'</div>'+
+      '</div>'+
+      '<div class="field"><label>Credited as</label>'+
+        '<div class="seg" id="t-split">'+
+          '<button type="button" data-val="equal" class="'+(d.splitType==="equal"?"active":"")+'">Equal 50/50</button>'+
+          '<button type="button" data-val="custom" class="'+(d.splitType==="custom"?"active":"")+'">Custom</button>'+
+        '</div><div id="tCustomWrap"></div>'+
+        '<div class="split-info">This determines how much of the top-up counts as "fronting the other person\'s share" for settlement.</div>'+
+      '</div>'+
+      '<div class="modal-actions">'+
+        '<button type="button" class="btn-cancel" id="tCancelBtn">Cancel</button>'+
+        '<button type="button" class="btn-save" id="tSaveBtn">'+(editing?"Save changes":"Save top-up")+'</button>'+
+      '</div>'+
+      (editing ? '<button type="button" class="btn-delete" id="tDeleteBtn">Delete this top-up</button>' : '')+
+    '</div>';
+  document.body.appendChild(backdrop);
+
+  function renderTRateHint(){
+    var cur = document.getElementById("t-currency").value;
+    var wrap = document.getElementById("tRateHintWrap");
+    if(cur === "INR"){ wrap.innerHTML=""; return; }
+    var rate = d.currency === cur ? d.rate : (state.lastRates[cur] || DEFAULT_RATES[cur]);
+    wrap.innerHTML = 'Rate to INR: <input type="number" id="t-rate" step="0.0001" min="0" value="'+rate+'" style="width:90px;background:var(--surface);border:1px solid var(--border);color:var(--text);border-radius:6px;padding:4px 6px;font-family:var(--mono);">';
+  }
+  function renderTCustom(){
+    var splitType = backdrop.querySelector("#t-split .active").getAttribute("data-val");
+    var wrap = document.getElementById("tCustomWrap");
+    if(splitType !== "custom"){ wrap.innerHTML=""; return; }
+    wrap.innerHTML = '<div class="custom-split">'+
+      '<div class="field"><label>Ahling %</label><input type="number" id="t-ahlingpct" min="0" max="100" value="'+d.customAhlingPct+'"></div>'+
+      '<div class="field"><label>Gautam %</label><input type="number" id="t-gautampct" value="'+(100-d.customAhlingPct)+'" disabled></div>'+
+    '</div>';
+    document.getElementById("t-ahlingpct").addEventListener("input", function(){
+      var v = Math.max(0, Math.min(100, parseFloat(this.value)||0));
+      document.getElementById("t-gautampct").value = (100-v).toFixed(1);
+    });
+  }
+  function setActive(container, btn){ container.querySelectorAll("button").forEach(function(b){ b.classList.remove("active"); }); btn.classList.add("active"); }
+
+  backdrop.querySelector("#t-by").querySelectorAll("button").forEach(function(b){ b.addEventListener("click", function(){ setActive(backdrop.querySelector("#t-by"), b); }); });
+  backdrop.querySelector("#t-split").querySelectorAll("button").forEach(function(b){ b.addEventListener("click", function(){ setActive(backdrop.querySelector("#t-split"), b); renderTCustom(); }); });
+  document.getElementById("t-currency").addEventListener("change", renderTRateHint);
+
+  renderTRateHint();
+  renderTCustom();
+
+  backdrop.querySelectorAll("input, select").forEach(function(inp){
+    inp.addEventListener("focus", function(){ setTimeout(function(){ inp.scrollIntoView({block:"center", behavior:"smooth"}); }, 300); });
+  });
+
+  document.getElementById("tCancelBtn").addEventListener("click", function(){ backdrop.remove(); });
+  backdrop.addEventListener("click", function(ev){ if(ev.target===backdrop) backdrop.remove(); });
+
+  document.getElementById("tSaveBtn").addEventListener("click", function(){
+    var amount = parseFloat(document.getElementById("t-amount").value);
+    if(!amount || amount<=0){ toast("Enter a valid amount"); return; }
+    var currency = document.getElementById("t-currency").value;
+    var rateInput = document.getElementById("t-rate");
+    var rate = currency === "INR" ? 1 : (rateInput ? (parseFloat(rateInput.value)||0) : 0);
+    if(currency !== "INR" && rate<=0){ toast("Enter a valid exchange rate"); return; }
+    var splitType = backdrop.querySelector("#t-split .active").getAttribute("data-val");
+    var customAhlingPct = 50;
+    if(splitType === "custom"){ customAhlingPct = Math.max(0, Math.min(100, parseFloat(document.getElementById("t-ahlingpct").value)||50)); }
+    var record = {
+      id: editing ? t.id : uid(),
+      createdAt: editing ? t.createdAt : Date.now(),
+      date: document.getElementById("t-date").value || todayStr(),
+      contributedBy: backdrop.querySelector("#t-by .active").getAttribute("data-val"),
+      amountOriginal: amount, currency: currency, rate: rate, amountINR: amount*rate,
+      splitType: splitType, customAhlingPct: customAhlingPct
+    };
+    if(currency !== "INR"){ state.lastRates[currency]=rate; saveRates(); }
+    if(editing){
+      var idx = state.topups.findIndex(function(x){ return x.id === t.id; });
+      state.topups[idx] = record;
+    } else {
+      state.topups.push(record);
+    }
+    saveTopups();
+    backdrop.remove();
+    renderAll();
+    toast(editing?"Top-up updated":"Top-up saved");
+  });
+
+  if(editing){
+    document.getElementById("tDeleteBtn").addEventListener("click", function(){
+      showConfirm("Delete this kitty top-up? This can't be undone.", function(){
+        state.topups = state.topups.filter(function(x){ return x.id !== t.id; });
+        saveTopups();
+        backdrop.remove();
+        renderAll();
+        toast("Top-up deleted");
+      }, "Delete");
+    });
+  }
+}
+
+/* ============ EXPORT TO XLSX ============ */
+function loadSheetJS(cb){
+  if(window.XLSX){ cb(); return; }
+  var s = document.createElement("script");
+  s.src = "https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js";
+  s.onload = cb;
+  s.onerror = function(){ toast("Export needs an internet connection -- try again when online"); };
+  document.head.appendChild(s);
+}
+function exportXLSX(){
+  loadSheetJS(function(){
+    try{
+      var expRows = state.expenses.slice().sort(function(a,b){ return a.date.localeCompare(b.date); }).map(function(e){
+        return {
+          Date: e.date, Category: e.category, Description: e.description, Notes: e.notes,
+          "Paid By": e.paidBy, "Applies To": e.participants === "both" ? "Both" : e.paidBy,
+          "Split Type": e.participants === "both" ? e.splitType : "-",
+          "Ahling %": e.participants === "both" ? (e.splitType==="custom"?e.customAhlingPct:50) : (e.paidBy==="Ahling"?100:0),
+          Funding: e.participants === "both" ? e.funding : "personal",
+          Currency: e.currency, "Amount (orig)": e.amountOriginal, "Rate to INR": e.rate,
+          "Amount (INR)": Math.round(e.amountINR)
+        };
+      });
+      var topupRows = state.topups.slice().sort(function(a,b){ return a.date.localeCompare(b.date); }).map(function(t){
+        return {
+          Date: t.date, "Contributed By": t.contributedBy, Currency: t.currency,
+          "Amount (orig)": t.amountOriginal, "Rate to INR": t.rate, "Amount (INR)": Math.round(t.amountINR),
+          "Split Type": t.splitType, "Ahling %": t.splitType==="custom"?t.customAhlingPct:50
+        };
+      });
+      var full = computeBalances(state.expenses, state.topups);
+      var kitty = computeKitty();
+      var summaryRows = [
+        {Item:"Total trip spend (INR)", Value: Math.round(state.expenses.reduce(function(s,e){return s+e.amountINR;},0))},
+        {Item:"Ahling total paid (INR)", Value: Math.round(full.paidTotal.Ahling||0)},
+        {Item:"Gautam total paid (INR)", Value: Math.round(full.paidTotal.Gautam||0)},
+        {Item:"Ahling net balance (INR, + = owed to them)", Value: Math.round(full.balance.Ahling)},
+        {Item:"Gautam net balance (INR, + = owed to them)", Value: Math.round(full.balance.Gautam)},
+        {Item:"Kitty contributed (INR)", Value: Math.round(kitty.contributed)},
+        {Item:"Kitty drawn (INR)", Value: Math.round(kitty.drawn)},
+        {Item:"Kitty balance remaining (INR)", Value: Math.round(kitty.balance)}
+      ];
+      var wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(summaryRows), "Summary");
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(expRows), "Expenses");
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(topupRows), "Kitty Top-ups");
+      var base = (state.trip.name || "Trip Expenses").replace(/[^A-Za-z0-9 _-]/g, "").trim().replace(/\s+/g, "_") || "Trip_Expenses";
+      if(!/expense/i.test(base)) base += "_Expenses";
+      var fname = base + "_" + todayStr() + ".xlsx";
+      XLSX.writeFile(wb, fname);
+      toast("Exported " + fname);
+    }catch(err){
+      console.error(err);
+      toast("Export failed -- see console");
+    }
+  });
+}
+
+/* ============ TRIP NAME & DATES ============ */
+function renderTrip(){
+  var name = state.trip.name || DEFAULT_TRIP.name;
+  var dates = state.trip.dates || DEFAULT_TRIP.dates;
+  document.getElementById("gateTitle").textContent = name;
+  document.getElementById("gateSub").textContent = dates;
+  document.getElementById("brandTitle").textContent = name;
+  document.getElementById("brandSub").textContent = dates.toUpperCase();
+  document.title = name;
+}
+function openTripModal(){
+  var backdrop = document.createElement("div");
+  backdrop.className = "modal-backdrop";
+  backdrop.innerHTML =
+    '<div class="modal-sheet">'+
+      '<div class="modal-handle"></div>'+
+      '<div class="modal-title">Trip details</div>'+
+      '<div class="field"><label>Trip name</label><input type="text" id="trip-name" placeholder="e.g. Goa Expenses" value="'+escapeHtml(state.trip.name)+'"></div>'+
+      '<div class="field"><label>Destination / dates</label><input type="text" id="trip-dates" placeholder="e.g. Goa &#183; 10-15 Mar 2027" value="'+escapeHtml(state.trip.dates)+'"></div>'+
+      '<div class="split-info">Shown in the header and used for the export file name. Set it on each phone.</div>'+
+      '<div class="modal-actions" style="margin-top:14px;">'+
+        '<button type="button" class="btn-cancel" id="tripCancelBtn">Cancel</button>'+
+        '<button type="button" class="btn-save" id="tripSaveBtn">Save</button>'+
+      '</div>'+
+    '</div>';
+  document.body.appendChild(backdrop);
+  document.getElementById("tripCancelBtn").addEventListener("click", function(){ backdrop.remove(); });
+  backdrop.addEventListener("click", function(ev){ if(ev.target === backdrop) backdrop.remove(); });
+  document.getElementById("tripSaveBtn").addEventListener("click", function(){
+    state.trip = {
+      name: document.getElementById("trip-name").value.trim() || DEFAULT_TRIP.name,
+      dates: document.getElementById("trip-dates").value.trim() || DEFAULT_TRIP.dates
+    };
+    saveTrip();
+    renderTrip();
+    backdrop.remove();
+    toast("Trip details saved");
+  });
+}
+
+/* ============ WIRE UP GLOBAL BUTTONS ============ */
+document.getElementById("brandBtn").addEventListener("click", openTripModal);
+document.getElementById("fabAdd").addEventListener("click", function(){ openExpenseModal(null); });
+document.getElementById("fabExport").addEventListener("click", exportXLSX);
+document.getElementById("addTopupBtn").addEventListener("click", function(){ openTopupModal(null); });
+
+/* ============ SERVICE WORKER (offline app shell) ============ */
+if("serviceWorker" in navigator){
+  window.addEventListener("load", function(){
+    navigator.serviceWorker.register("sw.js").catch(function(e){ console.warn("SW registration failed", e); });
+  });
+}
+
+/* ============ INIT ============ */
+loadState();
+renderTrip();
+initGate();
+if(state.identity){ showApp(); }
+
+})();
+</script>
+</body>
+</html>
