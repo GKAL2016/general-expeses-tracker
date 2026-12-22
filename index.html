@@ -1,4 +1,4 @@
-<!-- Trip Expenses v2.0 - 22_12_2026 (live sync, built on Pangong Lake Marathon v1.1) -->
+<!-- Trip Expenses v2.0 - 22_12_2026 (live sync via its own Firebase project; built on Pangong Lake Marathon v1.1) -->
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -201,7 +201,7 @@
 <div id="setup" class="hidden">
   <h1>Setup needed</h1>
   <p id="setupMsg"></p>
-  <div class="setup-box">The app could not connect to its sync database. Check you are online and reopen it.</div>
+  <div class="setup-box">See the Trip Expenses deployment guide, Part 2, for the Firebase setup steps.</div>
 </div>
 
 <div id="gate" class="hidden">
@@ -316,14 +316,14 @@
 
 /* ============ CONFIG (edit only the FIREBASE_CONFIG values) ============ */
 var FIREBASE_CONFIG = {
-  apiKey: "AIzaSyAsB8qyAr1-Mhw0dE0iqN67pSlG-0zifZE",
-  authDomain: "pangong-lake-marathon.firebaseapp.com",
-  projectId: "pangong-lake-marathon",
-  storageBucket: "pangong-lake-marathon.firebasestorage.app",
-  messagingSenderId: "382877817236",
-  appId: "1:382877817236:web:134ed6b41c6996a1c2d781"
+  apiKey: "AIzaSyA7fPc2Lt7_1IV2UrRB3ldKDpxipQRI758",
+  authDomain: "general-expenses-de5e0.firebaseapp.com",
+  projectId: "general-expenses-de5e0",
+  storageBucket: "general-expenses-de5e0.firebasestorage.app",
+  messagingSenderId: "890497388836",
+  appId: "1:890497388836:web:b8444522f1d689d494e3b1"
 };
-// Same Firebase project as Pangong; this tracker's data lives under its own trip ID.
+// This tracker has its own Firebase project (not shared with Pangong).
 var TRIP_ID = "general-trip";
 var APP_PREFIX = "trip";
 var DEFAULT_TRIP = { name: "Trip Expenses", dates: "Trip TBD" };
